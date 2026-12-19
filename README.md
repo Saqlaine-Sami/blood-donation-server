@@ -1,18 +1,44 @@
-# Blood Donation Application - Server
-Connects blood donors with people who need blood.
+# LifeThread - Blood Donation Application (Server)
 
-Live URL: (add after deployment)
+REST API for the LifeThread blood donation platform. It verifies BetterAuth JWT tokens, enforces role permissions and stores users, donation requests, funds and contact messages in MongoDB.
 
-## Features
-JWT verification (BetterAuth JWKS), admin/donor/volunteer roles, donation requests, donor search, SSLCommerz funding, AI chatbot, contact messages.
+- **Live API:** https://blood-donation-server-orcin.vercel.app
+- **Live site:** https://blood-donation-client-dun.vercel.app
+- **Client repository:** https://github.com/Saqlaine-Sami/blood-donation-client
 
-## Packages
-express, cors, dotenv, mongodb, jose, @google/genai, typescript, tsx
+## Key features
+- JWT verification for protected routes (BetterAuth JWKS)
+- Role-based authorization (admin, donor, volunteer) and ownership checks
+- Blocked users cannot create requests or donate
+- Donation request CRUD, status workflow, filtering and pagination
+- Public donor search and pending requests
+- Admin statistics and user management
+- Stripe test payments for funding
+- AI chatbot endpoint (Gemini) with streaming responses
+- Contact messages saved to MongoDB
 
-## Run
+## Technologies
+Node.js, Express 5, TypeScript, MongoDB, Stripe, Google Gemini
+
+## NPM packages
+express, cors, dotenv, mongodb, jose, stripe, @google/genai, typescript, tsx
+
+## Run locally
 1. `npm install`
-2. Copy `.env.example` to `.env` and fill it in
-3. `npm run dev` (production: `npm run build && npm start`)
+2. Copy `.env.example` to `.env` and fill in the values below
+3. `npm run dev` (production: `npm run build` then `npm start`)
 
-## API
+## Environment variables
+| Name | Purpose |
+|---|---|
+| PORT | Local port (optional) |
+| SERVER_URL | Public URL of this server |
+| CLIENT_URL | Public URL of the client |
+| MONGODB_URI | MongoDB connection string |
+| DB_NAME | Database name |
+| STRIPE_SECRET_KEY | Stripe secret key (test mode) |
+| GEMINI_API_KEY | Google Gemini API key |
+| GEMINI_MODEL | Gemini model name |
+
+## API overview
 `/api/users`, `/api/donors`, `/api/requests`, `/api/stats`, `/api/funds`, `/api/chat`, `/api/contact`
