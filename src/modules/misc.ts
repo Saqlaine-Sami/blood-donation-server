@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { db, auth, env, text } from "../core.js";
 
 export const miscRoutes = Router();
@@ -15,15 +15,35 @@ miscRoutes.get("/stats", auth, async (req, res) => {
   res.json({ donors, funding: funding?.total ?? 0, requests: await db.collection("requests").countDocuments(), byStatus });
 });
 
+const SYSTEM_PROMPT = `You are LifeThread Assistant, a friendly helper about blood donation.
+Only answer basic questions about donor eligibility, preparation, the donation process and aftercare.
+Keep every answer short: at most 5 short bullet points or 100 words, in simple language.
+Reply in the same language as the user (English or Bangla).
+Never diagnose or give personal medical advice. For personal medical questions, tell the user to consult a healthcare professional.
+If the question is not about blood donation, politely say you can only help with blood donation.`;
+
 miscRoutes.post("/chat", async (req, res) => {
   const message = text(req.body?.message, "message");
+  const history = (Array.isArray(req.body?.history) ? req.body.history : [])
+    .filter((m: any) => ["user", "model"].includes(m?.role) && typeof m?.text === "string" && m.text)
+    .slice(-6)
+    .map((m: any) => ({ role: m.role, parts: [{ text: String(m.text).slice(0, 1500) }] }));
+  while (history.length && history[0].role !== "user") history.shift();
+
   const ai = new GoogleGenAI({ apiKey: env("GEMINI_API_KEY") });
-  const reply = await ai.models.generateContent({
+  const stream = await ai.models.generateContentStream({
     model: env("GEMINI_MODEL", "gemini-3.8-flash"),
-    contents: message,
-    config: { systemInstruction: "Answer only basic blood donation questions (eligibility, preparation, process, aftercare) in simple language. Never diagnose. Always advise consulting a healthcare professional for personal medical advice. Reply in the user's language." },
+    contents: [...history, { role: "user", parts: [{ text: message }] }],
+    config: {
+      systemInstruction: SYSTEM_PROMPT,
+      maxOutputTokens: 1000,
+      thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+    },
   });
-  res.json({ reply: reply.text });
+  res.setHeader("Content-Type", "text/plain; charset=utf-8");
+  res.setHeader("Cache-Control", "no-cache");
+  for await (const chunk of stream) res.write(chunk.text ?? "");
+  res.end();
 });
 
 miscRoutes.post("/contact", async (req, res) => {
