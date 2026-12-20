@@ -2,6 +2,7 @@ import "dotenv/config";
 import { MongoClient, ObjectId } from "mongodb";
 import type { Request, Response, NextFunction } from "express";
 import { createRemoteJWKSet, jwtVerify } from "jose";
+import { attachDatabasePool } from "@vercel/functions";
 
 export const env = (key: string, fallback?: string) => {
   const value = process.env[key] || fallback;
@@ -10,6 +11,7 @@ export const env = (key: string, fallback?: string) => {
 };
 
 const client = new MongoClient(env("MONGODB_URI"));
+attachDatabasePool(client);
 export const db = client.db(env("DB_NAME", "bloodDonation"));
 
 export class HttpError extends Error {
