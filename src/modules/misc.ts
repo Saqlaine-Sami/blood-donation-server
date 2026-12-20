@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { GoogleGenAI, ThinkingLevel } from "@google/genai";
-import { db, auth, env, text } from "../core.js";
+import { db, auth, roles, env, text } from "../core.js";
+import { buildBuckets, labelOf, periods, type Period } from "./trend.js";
 
 export const miscRoutes = Router();
 
@@ -13,6 +14,18 @@ miscRoutes.get("/stats", auth, async (req, res) => {
   const donors = await db.collection("user").countDocuments({ role: { $in: ["donor", null] } });
   const [funding] = await db.collection("funds").aggregate([{ $match: { status: "paid" } }, { $group: { _id: null, total: { $sum: "$amount" } } }]).toArray();
   res.json({ donors, funding: funding?.total ?? 0, requests: await db.collection("requests").countDocuments(), byStatus });
+});
+
+miscRoutes.get("/stats/trend", auth, roles("admin", "volunteer"), async (req, res) => {
+  const period = Object.hasOwn(periods, String(req.query.period)) ? (String(req.query.period) as Period) : "daily";
+  const starts = buildBuckets(period);
+  const unit = periods[period].unit;
+  const rows = await db.collection("requests").aggregate([
+    { $match: { createdAt: { $gte: starts[0] } } },
+    { $group: { _id: { $dateTrunc: { date: "$createdAt", unit, ...(unit === "week" && { startOfWeek: "monday" }) } }, count: { $sum: 1 } } },
+  ]).toArray();
+  const counts = new Map(rows.map((row) => [new Date(row._id).getTime(), row.count]));
+  res.json(starts.map((date) => ({ label: labelOf(date, period), count: counts.get(date.getTime()) ?? 0 })));
 });
 
 const SYSTEM_PROMPT = `You are LifeThread Assistant, a friendly helper about blood donation.
