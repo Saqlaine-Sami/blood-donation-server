@@ -16,12 +16,13 @@ REST API for the LifeThread blood donation platform. It verifies BetterAuth JWT 
 - Stripe test payments for funding
 - AI chatbot endpoint (Gemini) with streaming responses
 - Contact messages saved to MongoDB
+- Daily, weekly and monthly request statistics for the dashboard chart
 
 ## Technologies
 Node.js, Express 5, TypeScript, MongoDB, Stripe, Google Gemini
 
 ## NPM packages
-express, cors, dotenv, mongodb, jose, stripe, @google/genai, typescript, tsx
+express, cors, dotenv, mongodb, jose, stripe, @google/genai, @vercel/functions, typescript, tsx
 
 ## Run locally
 1. `npm install`
@@ -41,4 +42,7 @@ express, cors, dotenv, mongodb, jose, stripe, @google/genai, typescript, tsx
 | GEMINI_MODEL | Gemini model name |
 
 ## API overview
-`/api/users`, `/api/donors`, `/api/requests`, `/api/stats`, `/api/funds`, `/api/chat`, `/api/contact`
+`/api/users`, `/api/donors`, `/api/requests`, `/api/stats`, `/api/stats/trend`, `/api/funds`, `/api/chat`, `/api/contact`
+
+## Demo data
+`node scripts/seed-demo.mjs` adds sample donors and donation requests (register `admin@bloodapp.com` first).
